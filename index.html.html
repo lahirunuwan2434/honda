@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HONDA Lease Calculator — ADR MOTORS (කැකිරාව)</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth view transitions & subtle scrollbars */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Continuous smooth rotation for Welcome logo */
+    @keyframes spinSlow {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .logo-spin {
+      animation: spinSlow 9s linear infinite;
+      will-change: transform;
+    }
+
+    /* Persistent multi-layer background watermark across all views */
+    .bg-watermark-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background-color: #020617;
+    }
+
+    .bg-watermark-img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(115vmax, 1180px);
+      height: min(115vmax, 1180px);
+      object-fit: cover;
+      border-radius: 9999px;
+      opacity: 0.42;
+      filter: contrast(1.08) saturate(1.2) drop-shadow(0 0 60px rgba(220, 38, 38, 0.3));
+      transform: translate(-50%, -50%) scale(1.04);
+    }
+
+    .bg-watermark-radial {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(2, 6, 23, 0.16) 0%, rgba(15, 23, 42, 0.58) 62%, rgba(2, 6, 23, 0.88) 100%),
+        linear-gradient(180deg, rgba(2, 6, 23, 0.42) 0%, rgba(15, 23, 42, 0.68) 100%);
+    }
+
+    /* Remove number input spinners */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-red-600 selection:text-white relative">
+
+  <!-- Persistent Background Watermark Layer (Always visible across Welcome, HONDA Models, and Calculator) -->
+  <div id="globalBgLayer" class="bg-watermark-layer" aria-hidden="true">
+    <img
+      data-adr-logo="true"
+      alt=""
+      class="bg-watermark-img"
+    />
+    <div class="bg-watermark-radial"></div>
+  </div>
+
+  <!-- Top Navigation Header (Hidden on Welcome screen for clean splash experience) -->
+  <header id="appHeader" class="hidden sticky top-0 z-30 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-full overflow-hidden border border-red-500/60 shadow-lg shadow-red-600/25 group-hover:scale-105 transition-transform bg-white shrink-0">
+          <img data-adr-logo="true" alt="ADR MOTORS Logo" class="w-full h-full object-cover" />
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">HONDA Lease Calculator</h1>
+          <p class="text-[11px] text-red-300/90 leading-tight">ADR MOTORS • කැකිරාව</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="headerBackBtn" type="button" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col">
+    <!-- Breadcrumb -->
+    <nav id="breadcrumb" class="hidden mb-5 text-xs sm:text-sm text-slate-400 flex-wrap items-center gap-1.5" aria-label="Breadcrumb"></nav>
+
+    <!-- Dynamic App Views -->
+    <div id="app" class="flex-1 flex flex-col"></div>
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="relative z-10 mt-auto border-t border-slate-800/70 bg-slate-950/75 backdrop-blur-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-center text-xs text-slate-400 text-center">
+      <span class="font-medium">Developed by Lahiru Bandara</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Self-contained ADR MOTORS logo resolver:
+     * 1. Probes './WhatsApp Image 2026-12-29 at 9.28.44 PM.jpeg' and './honda.jpeg'.
+     * 2. Falls back automatically to a high-resolution Canvas-rendered Data URI
+     *    matching the HONDA ADR MOTORS කැකිරාව emblem so the logo is never lost.
+     */
+    const ADR_LOGO_CANDIDATES = [
+      "./WhatsApp Image 2026-12-29 at 9.28.44 PM.jpeg",
+      "./honda.jpeg"
+    ];
+
+    const ADR_LOGO_DATA_URI = (function generateAdrFallbackLogoDataURI() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return "";
+
+        const cx = 256;
+        const cy = 256;
+
+        // Clean white circular emblem base
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Subtle red outer ring accent
+        ctx.beginPath();
+        ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = "#dc2626";
+        ctx.stroke();
+
+        // Stylized Honda Wing emblem (red)
+        ctx.fillStyle = "#dc2626";
+        ctx.beginPath();
+        ctx.moveTo(138, 224);
+        ctx.quadraticCurveTo(138, 178, 190, 152);
+        ctx.lineTo(382, 86);
+        ctx.lineTo(362, 128);
+        ctx.lineTo(204, 178);
+        ctx.lineTo(358, 152);
+        ctx.lineTo(342, 182);
+        ctx.lineTo(212, 200);
+        ctx.lineTo(334, 196);
+        ctx.lineTo(318, 222);
+        ctx.lineTo(218, 226);
+        ctx.lineTo(286, 252);
+        ctx.lineTo(176, 252);
+        ctx.quadraticCurveTo(138, 252, 138, 224);
+        ctx.closePath();
+        ctx.fill();
+
+        // "HONDA" wordmark
+        ctx.fillStyle = "#dc2626";
+        ctx.font = "900 44px Inter, Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("HONDA", cx, 294);
+
+        // "ADR MOTORS"
+        ctx.fillStyle = "#b91c1c";
+        ctx.font = "900 54px Inter, Arial, sans-serif";
+        ctx.fillText("ADR MOTORS", cx, 354);
+
+        // Sinhala dealer location text
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "800 42px Inter, Arial, sans-serif";
+        ctx.fillText("කැකිරාව", cx, 416);
+
+        return canvas.toDataURL("image/jpeg", 0.92);
+      } catch (err) {
+        return "";
+      }
+    })();
+
+    let resolvedLogoSrc = ADR_LOGO_DATA_URI;
+    let logoProbeStarted = false;
+
+    function resolveAdrLogoSource(onResolved) {
+      if (logoProbeStarted) {
+        onResolved(resolvedLogoSrc);
+        return;
+      }
+      logoProbeStarted = true;
+
+      let index = 0;
+      function tryNext() {
+        if (index >= ADR_LOGO_CANDIDATES.length) {
+          resolvedLogoSrc = ADR_LOGO_DATA_URI;
+          onResolved(resolvedLogoSrc);
+          return;
+        }
+        const candidate = ADR_LOGO_CANDIDATES[index++];
+        const probe = new Image();
+        probe.onload = () => {
+          resolvedLogoSrc = candidate;
+          onResolved(resolvedLogoSrc);
+        };
+        probe.onerror = tryNext;
+        probe.src = candidate;
+      }
+      tryNext();
+    }
+
+    /**
+     * Hydrate all logo <img> elements with resolved external image or fallback Data URI.
+     */
+    function hydrateAdrLogos() {
+      const imgs = document.querySelectorAll('img[data-adr-logo="true"]');
+      imgs.forEach((img) => {
+        if (!img.src && ADR_LOGO_DATA_URI) {
+          img.src = ADR_LOGO_DATA_URI;
+        }
+        img.onerror = function onLogoError() {
+          if (this.dataset.fallbackApplied === "true") return;
+          this.dataset.fallbackApplied = "true";
+          if (ADR_LOGO_DATA_URI) {
+            this.src = ADR_LOGO_DATA_URI;
+          }
+        };
+      });
+
+      resolveAdrLogoSource((src) => {
+        if (!src) return;
+        document.querySelectorAll('img[data-adr-logo="true"]').forEach((img) => {
+          if (img.src !== src) {
+            img.src = src;
+          }
+        });
+      });
+    }
+
+    /**
+     * HONDA-only bike data (prices in LKR, t1 = 1st method Total, t2 = 2nd method Total)
+     */
+    const BIKE_DATA = {
+      HONDA: [
+        { name: "Dio 110 Normal", price: 690000, t1: 63390, t2: 48390 },
+        { name: "Dio 110 Digital", price: 740000, t1: 64390, t2: 49390 },
+        { name: "Dio 125 Normal", price: 790000, t1: 65390, t2: 50390 },
+        { name: "Dio Digital", price: 840000, t1: 66391, t2: 51391 }
+      ]
+    };
+
+    /**
+     * Lease tenure configurations (in months)
+     */
+    const tenures = [
+      { label: "1 Year", months: 12 },
+      { label: "1.5 Years", months: 18 },
+      { label: "2 Years", months: 24 },
+      { label: "2.5 Years", months: 30 },
+      { label: "3 Years", months: 36 },
+      { label: "3.5 Years", months: 42 },
+      { label: "4 Years", months: 48 }
+    ];
+
+    const ANNUAL_RATE = 0.33; // 33% annual interest rate
+    const MONTHLY_RATE = ANNUAL_RATE / 12;
+
+    function formatLKR(amount, decimals = 0) {
+      if (isNaN(amount) || amount === null) return "Rs. 0";
+      return "Rs. " + Number(amount).toLocaleString("en-LK", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function calculateEMI(principal, months) {
+      if (principal <= 0) return 0;
+      const r = MONTHLY_RATE;
+      const factor = Math.pow(1 + r, months);
+      return principal * ((r * factor) / (factor - 1));
+    }
+
+    /**
+     * Application state managed via HTML5 History API.
+     * Starts on 'welcome', then navigates to 'brand' (HONDA) and 'calc'.
+     */
+    let currentState = { view: "welcome", brand: "HONDA", modelIndex: null };
+
+    const appEl = document.getElementById("app");
+    const appHeaderEl = document.getElementById("appHeader");
+    const breadcrumbEl = document.getElementById("breadcrumb");
+    const headerBackBtn = document.getElementById("headerBackBtn");
+    const brandHomeBtn = document.getElementById("brandHomeBtn");
+
+    function buildHash(state) {
+      if (state.view === "welcome") return "#welcome";
+      if (state.view === "brand") return "#brand=HONDA";
+      if (state.view === "calc" && state.modelIndex !== null) {
+        return `#brand=HONDA&model=${state.modelIndex}`;
+      }
+      return "#welcome";
+    }
+
+    function navigateTo(nextState, replace = false) {
+      const normalized = {
+        view: nextState.view || "welcome",
+        brand: "HONDA",
+        modelIndex: nextState.view === "calc" ? nextState.modelIndex : null
+      };
+      currentState = normalized;
+      const hash = buildHash(normalized);
+      try {
+        if (replace) {
+          history.replaceState(normalized, "", hash);
+        } else {
+          history.pushState(normalized, "", hash);
+        }
+      } catch (e) {
+        // Fallback if pushState is restricted in sandboxed iframes
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function goBack() {
+      if (currentState.view === "calc") {
+        navigateTo({ view: "brand", brand: "HONDA", modelIndex: null });
+      } else if (currentState.view === "brand") {
+        navigateTo({ view: "welcome", brand: "HONDA", modelIndex: null });
+      }
+    }
+
+    headerBackBtn.addEventListener("click", goBack);
+    brandHomeBtn.addEventListener("click", () => {
+      navigateTo({ view: "brand", brand: "HONDA", modelIndex: null });
+    });
+
+    window.addEventListener("popstate", (event) => {
+      if (event.state && event.state.view) {
+        currentState = {
+          view: event.state.view,
+          brand: "HONDA",
+          modelIndex: event.state.modelIndex ?? null
+        };
+      } else {
+        currentState = { view: "welcome", brand: "HONDA", modelIndex: null };
+      }
+      render();
+    });
+
+    function renderHeaderControls() {
+      if (currentState.view === "welcome") {
+        appHeaderEl.classList.add("hidden");
+        breadcrumbEl.classList.add("hidden");
+        headerBackBtn.classList.add("hidden");
+        headerBackBtn.classList.remove("inline-flex");
+        return;
+      }
+
+      appHeaderEl.classList.remove("hidden");
+      breadcrumbEl.classList.remove("hidden");
+      headerBackBtn.classList.remove("hidden");
+      headerBackBtn.classList.add("inline-flex");
+
+      if (currentState.view === "brand") {
+        breadcrumbEl.innerHTML = `
+          <button type="button" data-nav="welcome" class="hover:text-white transition-colors">Welcome</button>
+          <span class="text-slate-600">/</span>
+          <span class="text-slate-200 font-medium">HONDA</span>
+        `;
+      } else if (currentState.view === "calc") {
+        const bike = BIKE_DATA.HONDA[currentState.modelIndex];
+        breadcrumbEl.innerHTML = `
+          <button type="button" data-nav="welcome" class="hover:text-white transition-colors">Welcome</button>
+          <span class="text-slate-600">/</span>
+          <button type="button" data-nav="brand" class="hover:text-white transition-colors">HONDA</button>
+          <span class="text-slate-600">/</span>
+          <span class="text-slate-200 font-medium">${bike ? bike.name : "Calculator"}</span>
+        `;
+      }
+
+      breadcrumbEl.querySelectorAll("[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-nav");
+          if (target === "welcome") {
+            navigateTo({ view: "welcome", brand: "HONDA", modelIndex: null });
+          } else if (target === "brand") {
+            navigateTo({ view: "brand", brand: "HONDA", modelIndex: null });
+          }
+        });
+      });
+    }
+
+    function render() {
+      renderHeaderControls();
+
+      if (currentState.view === "brand") {
+        renderHondaModelsView();
+      } else if (currentState.view === "calc" && BIKE_DATA.HONDA[currentState.modelIndex]) {
+        renderCalculatorView(currentState.modelIndex);
+      } else {
+        renderWelcomeView();
+      }
+
+      hydrateAdrLogos();
+    }
+
+    /**
+     * 1. Welcome Splash Screen
+     */
+    function renderWelcomeView() {
+      appEl.innerHTML = `
+        <section class="fade-in flex-1 flex flex-col items-center justify-center text-center py-8 sm:py-12">
+          <div class="w-full max-w-md rounded-3xl bg-slate-950/65 backdrop-blur-md border border-slate-700/70 p-8 sm:p-10 shadow-2xl shadow-black/50 flex flex-col items-center">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase text-red-300 bg-red-500/15 border border-red-500/30 mb-3">
+              ADR MOTORS • කැකිරාව
+            </span>
+            <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white mb-2">
+              Welcome
+            </h1>
+            <p class="text-sm text-slate-300 font-medium mb-7">
+              HONDA Leasing Calculator
+            </p>
+
+            <!-- Spinning Logo Frame -->
+            <div class="relative w-44 h-44 sm:w-52 sm:h-52 mb-8 flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-red-600/35 via-rose-400/15 to-slate-200/20 blur-md"></div>
+              <div class="relative w-full h-full rounded-full p-1.5 bg-gradient-to-tr from-red-600 via-rose-300 to-slate-800 shadow-2xl logo-spin">
+                <img
+                  data-adr-logo="true"
+                  alt="ADR MOTORS HONDA Logo"
+                  class="w-full h-full rounded-full object-cover bg-white"
+                />
+              </div>
+            </div>
+
+            <button
+              id="enterAppBtn"
+              type="button"
+              class="w-full sm:w-auto min-w-[200px] px-9 py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 active:scale-[0.98] text-white font-extrabold text-base sm:text-lg tracking-wide shadow-lg shadow-red-600/30 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-red-400"
+            >
+              Enter
+            </button>
+          </div>
+        </section>
+      `;
+
+      document.getElementById("enterAppBtn").addEventListener("click", () => {
+        navigateTo({ view: "brand", brand: "HONDA", modelIndex: null });
+      });
+    }
+
+    /**
+     * 2. HONDA Models View (ONLY HONDA bike models)
+     */
+    function renderHondaModelsView() {
+      const models = BIKE_DATA.HONDA;
+
+      appEl.innerHTML = `
+        <section class="fade-in">
+          <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider text-red-300 bg-red-500/15 border border-red-500/30 mb-2">
+                ADR MOTORS • කැකිරාව
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">HONDA Models</h2>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3">
+            ${models.map((bike, idx) => `
+              <button
+                type="button"
+                data-model-idx="${idx}"
+                class="group w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-slate-950/65 backdrop-blur-md hover:bg-slate-900/80 border border-slate-800/90 hover:border-red-500/60 transition-all duration-150 text-left focus:outline-none focus:ring-2 focus:ring-red-500"
+              >
+                <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-red-200 transition-colors">${bike.name}</h3>
+
+                <div class="flex items-center justify-between sm:justify-end gap-4">
+                  <span class="text-lg sm:text-xl font-extrabold text-emerald-400 tabular-nums">${formatLKR(bike.price)}</span>
+                  <div class="w-8 h-8 rounded-lg bg-slate-950/80 border border-slate-700/60 flex items-center justify-center text-slate-400 group-hover:text-white group-hover:border-red-500/50 transition-all shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </div>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        </section>
+      `;
+
+      appEl.querySelectorAll("[data-model-idx]").forEach((item) => {
+        item.addEventListener("click", () => {
+          const modelIndex = parseInt(item.getAttribute("data-model-idx"), 10);
+          navigateTo({ view: "calc", brand: "HONDA", modelIndex });
+        });
+      });
+    }
+
+    /**
+     * 3. Calculator View: Down Payment Input + 1st & 2nd Method Results
+     */
+    function renderCalculatorView(modelIndex) {
+      const bike = BIKE_DATA.HONDA[modelIndex];
+
+      appEl.innerHTML = `
+        <section class="fade-in space-y-6">
+          <div class="rounded-2xl bg-slate-950/70 backdrop-blur-md border border-slate-800 p-5 sm:p-6 shadow-xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+              <div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider text-red-300 bg-red-500/15 border border-red-500/30 mb-2">
+                  HONDA
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">${bike.name}</h2>
+              </div>
+              <div class="sm:text-right bg-slate-950/80 border border-slate-800/80 rounded-xl px-4 py-3">
+                <span class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Bike Price</span>
+                <span class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">${formatLKR(bike.price)}</span>
+              </div>
+            </div>
+
+            <form id="calcForm" class="mt-5" novalidate>
+              <label for="downPaymentInput" class="block text-sm font-semibold text-slate-200 mb-2">
+                Down Payment (Rs.)
+              </label>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                  <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm select-none">Rs.</span>
+                  <input
+                    id="downPaymentInput"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    step="any"
+                    placeholder="Enter down payment amount (e.g., 250000)"
+                    class="w-full pl-12 pr-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-700 text-white placeholder-slate-500 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500 transition-all tabular-nums"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  class="px-7 py-3.5 rounded-xl bg-red-600 hover:bg-red-500 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-lg shadow-red-600/25 transition-all cursor-pointer"
+                >
+                  Process
+                </button>
+              </div>
+              <div id="validationMsg" class="hidden mt-3 px-4 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm font-medium"></div>
+            </form>
+          </div>
+
+          <div id="resultsContainer" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+        </section>
+      `;
+
+      const form = document.getElementById("calcForm");
+      const input = document.getElementById("downPaymentInput");
+      const validationMsg = document.getElementById("validationMsg");
+      const resultsContainer = document.getElementById("resultsContainer");
+
+      if (window.innerWidth >= 640) {
+        input.focus();
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const rawVal = input.value.trim();
+
+        validationMsg.classList.add("hidden");
+        validationMsg.textContent = "";
+
+        if (rawVal === "" || isNaN(Number(rawVal))) {
+          showValidation("Please enter a valid Down Payment amount.");
+          resultsContainer.classList.add("hidden");
+          return;
+        }
+
+        const downPayment = Number(rawVal);
+
+        if (downPayment < 0) {
+          showValidation("Down Payment cannot be a negative amount.");
+          resultsContainer.classList.add("hidden");
+          return;
+        }
+
+        const card1HTML = buildMethodCard({
+          title: "1st Method - Special Downpayment",
+          limitPct: 70,
+          bikePrice: bike.price,
+          downPayment,
+          totalDeduction: bike.t1,
+          isAvailable: bike.t1 !== null
+        });
+
+        const card2HTML = buildMethodCard({
+          title: "02nd Method - Normal Process",
+          limitPct: 75,
+          bikePrice: bike.price,
+          downPayment,
+          totalDeduction: bike.t2,
+          isAvailable: bike.t2 !== null
+        });
+
+        resultsContainer.innerHTML = card1HTML + card2HTML;
+        resultsContainer.classList.remove("hidden");
+        resultsContainer.classList.add("fade-in");
+      });
+
+      function showValidation(msg) {
+        validationMsg.textContent = msg;
+        validationMsg.classList.remove("hidden");
+      }
+    }
+
+    function buildMethodCard({ title, limitPct, bikePrice, downPayment, totalDeduction, isAvailable }) {
+      if (!isAvailable) {
+        return `
+          <article class="rounded-2xl bg-slate-950/70 backdrop-blur-md border border-slate-800 p-5 sm:p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                <h3 class="text-lg font-extrabold text-white">${title}</h3>
+              </div>
+              <div class="mt-6 p-5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-center">
+                <svg class="w-8 h-8 text-amber-400 mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z" />
+                </svg>
+                <p class="text-sm font-semibold text-amber-200">Not available for this model</p>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      const netDownPayment = downPayment - totalDeduction;
+      const rawLoanAmount = bikePrice - netDownPayment;
+      const loanAmount = Math.max(0, rawLoanAmount);
+      const ltvRatio = (rawLoanAmount / bikePrice) * 100;
+      const isApproved = downPayment >= totalDeduction && ltvRatio <= limitPct;
+
+      const statusBadge = isApproved
+        ? `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+             <span class="text-sm leading-none">&#10003;</span> Approved
+           </span>`
+        : `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 shrink-0">
+             <span class="text-sm leading-none">&#10007;</span> Not eligible
+           </span>`;
+
+      const borderAccent = isApproved ? "border-emerald-500/35" : "border-rose-500/35";
+
+      return `
+        <article class="rounded-2xl bg-slate-950/70 backdrop-blur-md border ${borderAccent} p-5 sm:p-6 shadow-xl flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
+            <h3 class="text-lg font-extrabold text-white">${title}</h3>
+            ${statusBadge}
+          </div>
+
+          ${isApproved ? `
+            <div class="mt-5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                Monthly Installments
+              </h4>
+              <div class="overflow-hidden rounded-xl border border-slate-800 bg-slate-950/70">
+                <table class="w-full text-sm">
+                  <thead>
+                    <tr class="bg-slate-900/90 text-slate-400 text-[11px] uppercase tracking-wider">
+                      <th class="py-2.5 px-3.5 text-left font-semibold">Period</th>
+                      <th class="py-2.5 px-3.5 text-center font-semibold">Months</th>
+                      <th class="py-2.5 px-3.5 text-right font-semibold">Monthly EMI</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/70">
+                    ${tenures.map((t) => {
+                      const emi = calculateEMI(loanAmount, t.months);
+                      return `
+                        <tr class="hover:bg-slate-900/60 transition-colors">
+                          <td class="py-2.5 px-3.5 font-medium text-slate-200">${t.label}</td>
+                          <td class="py-2.5 px-3.5 text-center text-slate-400 tabular-nums">${t.months}</td>
+                          <td class="py-2.5 px-3.5 text-right font-bold text-white tabular-nums">${formatLKR(emi, 2)}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <div class="mt-6 p-6 rounded-xl bg-rose-500/10 border border-rose-500/25 text-center">
+              <p class="text-base font-bold text-rose-300">Not eligible</p>
+            </div>
+          `}
+        </article>
+      `;
+    }
+
+    // Initialize app on load starting with Welcome screen
+    (function init() {
+      hydrateAdrLogos();
+      navigateTo({ view: "welcome", brand: "HONDA", modelIndex: null }, true);
+    })();
+  </script>
+</body>
+</html>
